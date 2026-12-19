@@ -1,0 +1,12 @@
+name = "kurz13"
+version = "0.1.0"
+defaultTargets = ["Kurz13"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "f897ebcf72cd16f89ab4577d0c826cd14afaafc7"
+
+[[lean_lib]]
+name = "Kurz13"
+roots = ["Average", "Squares", "Extensions", "Kurz13"]
