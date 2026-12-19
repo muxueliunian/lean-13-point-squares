@@ -9,4 +9,4 @@ rev = "f897ebcf72cd16f89ab4577d0c826cd14afaafc7"
 
 [[lean_lib]]
 name = "Kurz13"
-roots = ["Average", "Squares", "Extensions", "Kurz13"]
+roots = ["Average", "Squares", "Extensions", "Kurz13", "Normalize", "Plain", "SeedBridge", "Triple", "Shapes", "ShapeBridge", "ExtractionBase", "HighBase", "HighCover", "Cover", "PathFive", "Extraction", "MetricAudit", "Proof"]

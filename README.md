@@ -1,81 +1,66 @@
-# lean-13-point-squares
-Lean 4 formalization and verification experiments for Sascha Kurz’s 13-point squares conjecture.
+# Seven squares on thirteen points with no repeated vertex pair
 
-## 当前结论
+A Lean 4 proof candidate for Sascha Kurz’s 13-point conjecture. The formalization establishes an exact maximum of **seven** and is available for independent review. This project makes no claim of priority or peer review.
 
-**已在 Lean 中证明下界 7。任意实平面点集的上界 7 仍未在这里证明。** 本项目也没有给出反例。
+## Statement
 
-题目见 Sascha Kurz 的 [arXiv:2112.12716v2，第 33 页，猜想 53](https://arxiv.org/pdf/2112.12716v2#page=33)。[附录 D，第 53 页，表 7 及示例图](https://arxiv.org/pdf/2112.12716v2#page=53)给出范围 7 到 8 和一个达到 7 的例子。
+Take any set of 13 distinct points in the Euclidean plane. Count **every** four-element subset forming the vertices of a square, of any direction and positive side length. Assume no two distinct squares share two vertices. The largest attainable count is 7.
 
-取平面上 13 个不同的点。把四个顶点都在点集中的**所有**正方形算进去，方向和边长不限。任意两个不同正方形至多共用一个顶点。猜想说这样的点集最多有 7 个正方形。
+The question is [Conjecture 53, p. 33 of arXiv:2112.12716v2](https://arxiv.org/pdf/2112.12716v2#page=33), previously [Conjecture 43, p. 17 of v1](https://arxiv.org/pdf/2112.12716v1#page=17). In [Appendix D, p. 53](https://arxiv.org/pdf/2112.12716v2#page=53), Table 7 gives the interval 7–8. The rightmost diagram below it supplies the example attaining 7.
 
-`Kurz.Conjecture53` 是上界命题的定义。这里 `Point` 为 `ℝ × ℝ`，`Finset` 表示无重复元素的有限集。
+Start with [Proof.lean](Proof.lean). The type of `Kurz.exact_statement` spells out the coordinates, the metric equations for a square, the biconditional defining the full family and the condition on vertex pairs. A greatest element statement gives both the upper bound and its attainment.
 
-```lean
-def Bound (n k : ℕ) : Prop :=
-  ∀ P : Finset Point, P.card = n → Compatible (squares P) → (squares P).card ≤ k
+## Reproduce
 
-def Conjecture53 : Prop := Bound 13 7
-```
+Install Git and [elan](https://github.com/leanprover/elan). From the project root run
 
-## 复现
+    lake env lean --version
+    lake exe cache get
+    lake build
+    lake env lean Proof.lean
+    lake env lean Squares.lean
+    lake env lean --run Replay.lean Proof
 
-需要 Git 和 [elan](https://github.com/leanprover/elan)。在仓库根目录执行以下命令。首次运行需要联网获取工具链和依赖。项目固定 Lean 4.24.0 和 [mathlib v4.24.0](https://github.com/leanprover-community/mathlib4/commit/f897ebcf72cd16f89ab4577d0c826cd14afaafc7)，并附有 Lake 生成的依赖锁文件。
+The initial setup fetches dependencies. The cache command is optional. The project pins Lean 4.24.0 and [mathlib v4.24.0](https://github.com/leanprover-community/mathlib4/commit/f897ebcf72cd16f89ab4577d0c826cd14afaafc7), including a Lake dependency manifest. For a memory-constrained machine, try `export LEAN_NUM_THREADS=2` before the build.
 
-```sh
-lake env lean --version
-lake exe cache get Mathlib.Data.Real.Basic Mathlib.Data.Finset.Powerset Mathlib.Data.Finset.Card Mathlib.Data.Finset.Prod Mathlib.Algebra.BigOperators.Group.Finset.Basic Mathlib.Tactic.Ring Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum
-lake build
-lake env lean Squares.lean
-lake env lean Kurz13.lean
-```
+Selected checks should print
 
-`lake build` 编译四个模块。最后两条命令单独重放实例和主定理的检查。部分输出如下。
+    Kurz.solution : Conjecture53
+    Kurz.metric_solution : IsGreatest MetricCounts 7
+    'Kurz.exact_statement' depends on axioms: [propext, Classical.choice, Quot.sound]
+    (13, 7, true)
 
-```text
-(13, 7, true)
-'Kurz.verified_example' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Kurz.extract_le_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
-Kurz.upperSeven_of_extraction_and_classification (hex : Extraction8) (hcl : Classification) : Conjecture53
-```
+The example output records point count, square count and admissibility. The proof of that example uses `decide +kernel`. The display from `#eval` serves only as a quick check.
 
-## 验证范围
+## How the proof works
 
-| 文件 | 已由 Lean 检查的内容 |
+1. Choose any eight squares in a putative counterexample. Delete low-incidence points and extract five pairwise meeting squares whose union has at most eleven points. This part uses incidence counting and elementary graphs.
+2. Label the resulting configuration. There are two possible patterns, with ten and eleven vertices. A direct similarity normalizes two chosen vertices. Each ordered square admits six completions, including both side and diagonal choices, so each pattern requires $6^5=7776$ choices.
+3. Eliminate the unknown complex coordinates using exact Gaussian-integer coefficients. The checks include the singular equations. The ten-point pattern forces inconsistency or a repeated vertex. The eleven-point pattern reduces to four specified sets after excluding a configuration with a repeated vertex pair.
+4. If eight squares existed, the two remaining points could be added in order, each completing a square with three old vertices. Formal completeness of that construction reduces the extension check to two finite steps. The initial coordinates are arbitrary real numbers.
+
+No bound for twelve points is assumed in `Kurz.solution`. The historical conditional statement in [Kurz13.lean](Kurz13.lean) is instantiated with the new proofs in [Proof.lean](Proof.lean).
+
+## Source guide
+
+| Step | Declarations and files |
 | --- | --- |
-| [Squares.lean](Squares.lean) | `mem_squares_real` 证明枚举与实平面的度量定义等价。`squares_lift` 把整数计算严格转为实数点集上的结论。`verified_example` 同时证明点数为 13、正方形数为 7、所有不同正方形至多共用一个顶点。 |
-| [Average.lean](Average.lean) | 删点计数、顶点参与次数及共点对计数。若选定 8 个满足限制的正方形，28 对中至少 25 对共用顶点。 |
-| [Extensions.lean](Extensions.lean) | 对四组给定的 11 点集证明 `certA` 至 `certD`。`new_corner_integral` 证明若一个新实数点和三个已有整数点组成正方形，它一定在枚举的整数候选点中。 |
-| [Kurz13.lean](Kurz13.lean) | `lowerSeven` 给出下界。`upperSeven_of_seed` 证明包含任一已核验 11 点集的合规 13 点集至多有 7 个正方形。新增两点允许任意实坐标。另有删点归约、子族提取和下述条件定理。 |
+| Metric equivalence and lower bound | `mem_squares_real` and `verified_example` in [Squares.lean](Squares.lean) |
+| Deletion and small cases | `core_of_eight` and `extract_le_seven` in [Kurz13.lean](Kurz13.lean) |
+| Eight-square extraction | `extraction8` in [Extraction.lean](Extraction.lean), using [Cover.lean](Cover.lean), [HighCover.lean](HighCover.lean) and [PathFive.lean](PathFive.lean) |
+| Incidence patterns and normalization | `shapes_of_five` in [Shapes.lean](Shapes.lean), `normalize` and `six` in [Normalize.lean](Normalize.lean) |
+| Exact finite certificates | `no_plain` in [Plain.lean](Plain.lean), `classify_eleven` in [Triple.lean](Triple.lean) |
+| Classification and extensions | `classification` in [ShapeBridge.lean](ShapeBridge.lean), `new_corner_integral` in [Extensions.lean](Extensions.lean), `upperSeven_of_seed` in [Kurz13.lean](Kurz13.lean) |
+| Exact maximum | `metric_iff` in [MetricAudit.lean](MetricAudit.lean), `solution` and `exact_statement` in [Proof.lean](Proof.lean) |
 
-### 实例与去重
+## Verification boundary
 
-下图从附录 D 最右侧示例转录，左下角是坐标原点，横轴向右，纵轴向上。`x` 代表选取的点。
+The proof uses Lean’s kernel for finite certificates. It has no custom axioms, placeholders, `native_decide` calls or external search results as premises. The separate [Replay.lean](Replay.lean) program reads the compiled local declarations, rejects local axioms, placeholders, unsafe and partial declarations, and sends them through the same Lean kernel again against the external dependencies. The audited run checked 521 declarations including 409 theorems in 18 project modules. The Lean toolchain and imported external modules remain trusted. Readers should compare the expanded statement and the transcribed example with Kurz’s original text.
 
-```text
-.xxxx..
-.....x.
-..x...x
-.x..x..
-x...x..
-....x..
-....x..
-```
+## Contribution disclosure and status
 
-程序遍历每一条非零有向边，逆时针转 90° 补全另外两点，再用 `Finset.image` 按顶点集合去重。斜边和反向边都参加枚举。`isSquare_iff_metric` 证明几何条件等价于存在一个平行四边形，两条邻边垂直、等长且长度为正，允许两种朝向。
+OpenAI GPT models working through Codex helped select the problem, derive the mathematical argument, explore cases, implement the Lean proofs and replay program, run the checks and draft the documentation. Exploratory Python outputs are not inputs to the proof. Human authorship, eligibility, contributions, affiliations, responsibility for submission, the submission venue and licensing decisions are pending review. No licence has been selected for this repository.
 
-### 两条上界路径
+## Reference
 
-1. `upperEight_of_twelve` 证明 `Bound 12 6 → Bound 13 8`。每个正方形在 13 次删点中恰好保留 9 次，故在前提成立时正方形总数乘以 9 至多为 78。论文中 12 点至多 6 个正方形的计算结论**仍是参数**，本项目未独立形式化该前提。
-2. `upperSeven_of_extraction_and_classification` 不依赖 12 点上界。假如存在反例，标记其中 8 个正方形。`core_of_eight` 证明可以删点并取消部分标记，得到有 $r+5$ 个点、$5\le r\le8$ 个标记的子配置，每个点至少属于两个标记。所有正方形始终受共点限制。`extract_le_seven` 解决了 $r=5,6,7$ 的提取步骤。
-
-证明第二条路径还需要以下两个引理。两者都在定理类型中显式列出。
-
-- **`Extraction8`** 需要从剩下的 8 个标记正方形中选出 5 个，使每一对恰共用一个顶点，且这 5 个正方形合计至多用到 11 个顶点。
-- **`Classification`** 需要证明任意满足上述条件且其顶点集上全部正方形都合规的五方形配置，在保持两种补点运算的平面单射下，其顶点集的像包含四个给定 11 点集中的一个。这也要求排除只占 10 点的情形。
-
-一旦有这两个引理，即可使用已证明的补点结论。其关键在于两个新点至多共同出现在一个正方形中。若最终有至少 8 个，就可以先补一个能形成新正方形的点，再补另一个。整个归约没有对原始实数坐标预设格点范围。
-
-## 信任边界
-
-`#eval` 只展示结果。具体实例和四组有限检查由 `decide +kernel` 证明。项目未使用 `sorry`、`admit`、`native_decide` 或自设公理，也不把外部程序结果作为证明。关键定理的 `#print axioms` 输出仅含 Lean 标准的 `propext`、`Classical.choice` 和 `Quot.sound`。复现依赖指定的 Lean 内核与导入的 mathlib 模块。图示转录和原论文与形式化题意之间的对应仍需读者核对。条件定理的前提属于定理参数，查看公理列表时还须同时查看定理类型。
+Sascha Kurz, *Plane point sets with many squares or isosceles right triangles*, [arXiv:2112.12716v2](https://arxiv.org/abs/2112.12716v2), 7 December 2026. The [first version](https://arxiv.org/abs/2112.12716v1) is dated 23 December 2021.
